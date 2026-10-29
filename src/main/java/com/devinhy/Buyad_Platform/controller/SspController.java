@@ -80,7 +80,7 @@ public class SspController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping(value = "/{id{", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('SSP')")
     public ResponseEntity<ScreenResponse> updateScreen(@PathVariable Long id,
                                                        @Valid @ModelAttribute ScreenCreateRequest request,
