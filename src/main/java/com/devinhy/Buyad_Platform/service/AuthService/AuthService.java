@@ -33,30 +33,53 @@ public class AuthService {
     private final JwtService jwtService;
     private final EmailService emailService;
     private final EmailVerificationTokenRepository tokenRepository;
-    public UserResponse register(RegisterRequest request) throws MessagingException {
-        if (userRepository.existsByEmail(request.getEmail())) {
+    public UserResponse register(RegisterRequest request)
+            throws MessagingException {
+
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException("Email already exists");
         }
-        if (request.getRole() == Role.ADMIN && userRepository.existsByRole(Role.ADMIN)) {
-            throw new AdminAlreadyExistsException("An Admin already exists");
+
+        if (request.getRole() == Role.ADMIN
+                && userRepository.existsByRole(Role.ADMIN)) {
+            throw new AdminAlreadyExistsException(
+                    "An Admin already exists");
         }
+
         User user = User.builder()
-                                .username(request.getUsername())
-                                .email(request.getEmail())
-                                .password(passwordEncoder.encode(request.getPassword()))
-                                .role(request.getRole())
-                                .build();
+                .username(request.getUsername())
+                .email(email)
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(request.getRole())
+                .build();
+
         user.setEmailVerified(false);
-        User saveUser =  userRepository.save(user);
+
+        User savedUser = userRepository.save(user);
+
         String token = TokenGenerator.generateToken();
-        EmailVerificationToken verificationToken = new EmailVerificationToken();
+
+        EmailVerificationToken verificationToken =
+                new EmailVerificationToken();
+
         verificationToken.setToken(token);
-        verificationToken.setUser(saveUser);
+        verificationToken.setUser(savedUser);
         verificationToken.setCreatedAt(LocalDateTime.now());
-        verificationToken.setExpiryDate(LocalDateTime.now().plusHours(24));
+        verificationToken.setExpiryDate(
+                LocalDateTime.now().plusHours(24));
+
         tokenRepository.save(verificationToken);
-        emailService.sendVerificationEmail(saveUser.getEmail(), token);
-        return new UserResponse(saveUser.getId(), saveUser.getUsername(), saveUser.getEmail(), saveUser.getRole());
+
+        emailService.sendVerificationEmail(
+                savedUser.getEmail(), token);
+
+        return new UserResponse(
+                savedUser.getId(),
+                savedUser.getUsername(),
+                savedUser.getEmail(),
+                savedUser.getRole());
     }
 
 
@@ -73,9 +96,10 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user);
+        System.out.println(token);
 
         UserResponse userResponse = new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
-
+        System.out.println(userResponse);
         return new LoginResponse(token, userResponse);
     }
 }
