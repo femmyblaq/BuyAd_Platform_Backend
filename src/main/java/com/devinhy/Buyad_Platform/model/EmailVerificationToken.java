@@ -1,28 +1,43 @@
+
 package com.devinhy.Buyad_Platform.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "email_verification_tokens")
-@Data
+@Getter
+@Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailVerificationToken {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false, unique = true)
-    private String token;
-    @OneToOne
-    @JoinColumn(nullable = false)
+
+    @Column(nullable = false, unique = true, length = 64)
+    private String tokenHash;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
+
     @Column(nullable = false)
-    private LocalDateTime expiryDate;
-    private LocalDateTime verifiedAt;
+    private LocalDateTime expiresAt;
+
     @Column(nullable = false)
+    @Builder.Default
+    private boolean used = false;
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    public void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
 }

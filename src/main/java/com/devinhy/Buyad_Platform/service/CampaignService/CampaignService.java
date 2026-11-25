@@ -27,7 +27,7 @@ public class CampaignService {
    private final LocalDate now = LocalDate.now();
    @Transactional
     public CampaignResponse createCampaign (CampaignCreateRequest request, User dsp) {
-       if (dsp.getRole() != Role.DSP) {
+       if (dsp.getRole() != Role.ADVERTISER) {
            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Only DSP user can upload Campaign");
        }
        if(request.getEndDate().isBefore(request.getStartDate()) && request.getStartDate().isBefore(now)) {

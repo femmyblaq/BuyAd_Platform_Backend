@@ -33,7 +33,7 @@ public class ScreenService {
     @Transactional
     public ScreenResponse uploadScreen(ScreenCreateRequest request,
                                MultipartFile image, User user) throws IOException {
-        if(user.getRole() != Role.SSP){
+        if(user.getRole() != Role.MEDIA_OWNER){
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only SSP users can upload screen");
         }
 

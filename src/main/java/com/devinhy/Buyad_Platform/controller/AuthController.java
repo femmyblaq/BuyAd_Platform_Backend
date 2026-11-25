@@ -1,10 +1,7 @@
 package com.devinhy.Buyad_Platform.controller;
-import com.devinhy.Buyad_Platform.auth.dto.LoginRequest;
-import com.devinhy.Buyad_Platform.auth.dto.LoginResponse;
-import com.devinhy.Buyad_Platform.auth.dto.RegisterRequest;
-import com.devinhy.Buyad_Platform.auth.dto.UserResponse;
+import com.devinhy.Buyad_Platform.auth.dto.*;
+import com.devinhy.Buyad_Platform.auth.dto.request.RegisterRequest;
 import com.devinhy.Buyad_Platform.model.User;
-import com.devinhy.Buyad_Platform.repository.ResponseMessage;
 import com.devinhy.Buyad_Platform.repository.UserRepository;
 import com.devinhy.Buyad_Platform.service.AuthService.AuthService;
 import jakarta.mail.MessagingException;
@@ -16,52 +13,94 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Optional;
+import com.devinhy.Buyad_Platform.auth.dto.request.*;
+import com.devinhy.Buyad_Platform.auth.dto.response.*;
+import com.devinhy.Buyad_Platform.service.AuthService.AuthService;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
+
     private final AuthService authService;
-    private final UserRepository userRepository;
 
+    // REGISTER
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest registerRequest) throws MessagingException {
-        UserResponse response = authService.register(registerRequest);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestBody RegisterRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(authService.register(request));
     }
 
+    // SELECT ROLE
+    @PostMapping("/select-role")
+    public ResponseEntity<ApiResponse> selectRole(
+            @Valid @RequestBody SelectRoleRequest request,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                authService.selectRole(
+                        authentication.getName(),
+                        request
+                )
+        );
+    }
+
+    // COMPLETE PROFILE
+    @PostMapping("/complete-profile")
+    public ResponseEntity<ApiResponse> completeProfile(
+            @Valid @RequestBody CompleteProfileRequest request,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                authService.completeProfile(
+                        authentication.getName(),
+                        request
+                )
+        );
+    }
+
+    // VERIFY EMAIL
+    @PostMapping("/verify-email")
+    public ResponseEntity<AuthResponse> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest request
+    ) {
+        return ResponseEntity.ok(
+                authService.verifyEmail(request)
+        );
+    }
+
+    // LOGIN
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
-        LoginResponse response = authService.login(loginRequest);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request
+    ) {
+        return ResponseEntity.ok(
+                authService.login(request)
+        );
     }
 
-    @GetMapping("/verify")
-    public ResponseEntity<String> verifyEmail(@RequestParam String token) {
-//        authService.very
-        return null;
+    // REFRESH TOKEN
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(
+            @RequestBody RefreshTokenRequest request
+    ) {
+        return ResponseEntity.ok(
+                authService.refresh(request.getRefreshToken())
+        );
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
-        String email =  authentication.getName();
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found."));
-        UserResponse response = new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("DSP")
-    @PreAuthorize("hasRole('DSP')")
-    public String dsp() {
-        return "DSP endpoint";
-    }
-
-    @GetMapping("SSP")
-    @PreAuthorize("hasRole('SSP')")
-    public String ssp() {
-        return "SSP endpoint";
+    // LOGOUT
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse> logout(
+            @RequestBody RefreshTokenRequest request
+    ) {
+        return ResponseEntity.ok(
+                authService.logout(request.getRefreshToken())
+        );
     }
 }
+
