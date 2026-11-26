@@ -112,7 +112,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if (expectedType.equals(tokenType)
                         && validAccountStatus
-                        && jwtService.isTokenValid(token, user)) {
+                        && jwtService.isTokenValid(
+                        token,
+                        user,
+                        expectedType
+                ))  {
 
                     String authority = "ONBOARDING".equals(tokenType)
                             ? "ROLE_ONBOARDING"

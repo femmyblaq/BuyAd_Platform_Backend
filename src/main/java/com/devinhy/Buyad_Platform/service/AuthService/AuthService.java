@@ -25,6 +25,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 import java.time.LocalDateTime;
 
 @Service
@@ -279,8 +282,17 @@ public class AuthService {
 
     private AuthResponse createAuthenticatedSession(User user) {
 
-        String accessToken =
-                jwtService.generateAccessToken(user);
+        if (user.getRole() == null
+                || user.getAccountStatus() != AccountStatus.ACTIVE
+                || !user.isEmailVerified()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Account is not eligible for authentication"
+            );
+        }
+
+        String accessToken = jwtService.generateAccessToken(user);
 
         String refreshToken = tokenUtil.generateToken();
 
@@ -327,13 +339,15 @@ public class AuthService {
         String hash = tokenUtil.hashToken(refreshToken);
 
         RefreshToken storedToken =
-                refreshTokenRepository.findByTokenHash(hash)
+                refreshTokenRepository.findByTokenHashForUpdate(hash)
                         .orElseThrow(() ->
                                 new ResponseStatusException(
                                         HttpStatus.UNAUTHORIZED,
                                         "Invalid refresh token"
                                 )
                         );
+
+
 
         if (storedToken.isRevoked()
                 || storedToken.getExpiresAt().isBefore(
@@ -372,14 +386,18 @@ public class AuthService {
     public ApiResponse logout(String refreshToken) {
 
         if (refreshToken == null || refreshToken.isBlank()) {
-            return new ApiResponse(true, "Logged out");
+            return new ApiResponse(true, "Logged out successfully");
         }
 
+        String hash = tokenUtil.hashToken(refreshToken);
+
         refreshTokenRepository
-                .findByTokenHash(tokenUtil.hashToken(refreshToken))
+                .findByTokenHashForUpdate(hash)
                 .ifPresent(token -> {
-                    token.setRevoked(true);
-                    refreshTokenRepository.save(token);
+                    if (!token.isRevoked()) {
+                        token.setRevoked(true);
+                        refreshTokenRepository.save(token);
+                    }
                 });
 
         return new ApiResponse(true, "Logged out successfully");
@@ -418,9 +436,14 @@ public class AuthService {
 
         verificationRepository.save(verification);
 
+        String encodedToken = URLEncoder.encode(
+                rawToken,
+                StandardCharsets.UTF_8
+        );
+
         String verificationUrl =
                 frontendUrl.replaceAll("/+$", "")
-                        + "/verify-email?token=" + rawToken;
+                        + "/verify-email?token=" + encodedToken;
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -430,20 +453,44 @@ public class AuthService {
 
             helper.setTo(user.getEmail());
             helper.setSubject("Verify your BuyAd account");
-
             helper.setText(
-                    "<div style='font-family:Arial,sans-serif'>"
-                            + "<h2>Welcome to BuyAd!</h2>"
-                            + "<p>Hello " + escapeHtml(user.getFullName()) + ",</p>"
-                            + "<p>Please verify your email address to activate your account.</p>"
-                            + "<a href='" + verificationUrl + "' "
-                            + "style='background:#10B981;color:white;padding:12px 24px;"
-                            + "text-decoration:none;border-radius:6px;'>"
-                            + "Verify Email</a>"
-                            + "<p>This link expires in 30 minutes.</p>"
-                            + "</div>",
-                    true
-            );
+                            "<div style='background:#F3F5F7;padding:40px 16px;font-family:Arial,sans-serif;'>"
+                                    + "<div style='max-width:520px;margin:auto;background:#FFFFFF;"
+                                    + "border:1px solid #E4E7EC;border-radius:14px;padding:40px 32px;'>"
+
+                                    + "<h1 style='color:#111827;font-size:28px;margin:0 0 24px;'>BuyAd</h1>"
+
+                                    + "<h2 style='color:#111827;font-size:22px;'>Welcome to BuyAd!</h2>"
+
+                                    + "<p style='color:#344054;line-height:1.7;'>Hello "
+                                    + escapeHtml(user.getFullName()) + ",</p>"
+
+                                    + "<p style='color:#667085;line-height:1.7;'>"
+                                    + "Thank you for joining BuyAd. Please verify your email address "
+                                    + "to activate your account and access your advertising marketplace."
+                                    + "</p>"
+
+                                    + "<div style='margin:30px 0;'>"
+                                    + "<a href='" + verificationUrl + "' "
+                                    + "style='display:inline-block;background:#10B981;color:#FFFFFF;"
+                                    + "padding:14px 26px;text-decoration:none;border-radius:8px;"
+                                    + "font-weight:bold;'>Verify My Email</a>"
+                                    + "</div>"
+
+                                    + "<p style='color:#667085;font-size:13px;line-height:1.6;'>"
+                                    + "This verification link expires in 30 minutes. "
+                                    + "If you did not create a BuyAd account, you can ignore this email."
+                                    + "</p>"
+
+                                    + "<hr style='border:none;border-top:1px solid #E4E7EC;margin:28px 0;'/>"
+
+                                    + "<p style='color:#98A2B3;font-size:12px;'>"
+                                    + "BuyAd Limited | Africa's Leading Global DOOH MediaX"
+                                    + "</p>"
+
+                                    + "</div></div>",
+                            true
+                    );
 
             mailSender.send(message);
 

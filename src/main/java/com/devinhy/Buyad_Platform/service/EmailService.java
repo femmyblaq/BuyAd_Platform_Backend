@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class EmailService {
 
-    @Value("${app.frontendUrl}")
+    @Value("${app.frontend-url}")
     private String frontendUrl;
 
     private final JavaMailSender mailSender;

@@ -1,5 +1,6 @@
 package com.devinhy.Buyad_Platform.security;
 
+import com.devinhy.Buyad_Platform.model.AccountStatus;
 import com.devinhy.Buyad_Platform.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -31,14 +32,21 @@ public class CustomUserDetailsService
                 ? "ROLE_ONBOARDING"
                 : "ROLE_" + user.getRole().name();
 
+        boolean accountActive =
+                user.getAccountStatus() ==
+                        AccountStatus.ACTIVE;
+
+        boolean accountNotSuspended =
+                user.getAccountStatus() !=
+                        AccountStatus.SUSPENDED;
+
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),
-                user.isEmailVerified(),
+                accountActive && user.isEmailVerified(),
                 true,
                 true,
-                user.getAccountStatus() !=
-                        com.devinhy.Buyad_Platform.model.AccountStatus.SUSPENDED,
+                accountNotSuspended,
                 List.of(new SimpleGrantedAuthority(authority))
         );
     }

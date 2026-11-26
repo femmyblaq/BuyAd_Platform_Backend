@@ -95,11 +95,27 @@ public class JwtService {
                 .get("tokenType", String.class);
     }
 
-    public boolean isTokenValid(String token, User user) {
+    public boolean isOnboardingToken(String token) {
+
+        Claims claims = extractAllClaims(token);
+
+        return "ONBOARDING".equals(
+                claims.get("tokenType", String.class)
+        );
+    }
+
+    public boolean isTokenValid(
+            String token,
+            User user,
+            String expectedTokenType
+    ) {
+
         Claims claims = extractAllClaims(token);
 
         return claims.getSubject().equals(user.getEmail())
-                && claims.getExpiration().after(new Date());
+                && expectedTokenType.equals(
+                claims.get("tokenType", String.class)
+        );
     }
 
 
