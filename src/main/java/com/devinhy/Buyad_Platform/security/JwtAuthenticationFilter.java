@@ -31,6 +31,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
 
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return path.equals("/api/v1/auth/register")
+                || path.equals("/api/v1/auth/login")
+                || path.equals("/api/v1/auth/refresh")
+                || path.equals("/api/v1/auth/verify-email")
+                || path.equals("/api/v1/auth/logout")
+                || path.equals("/api/v1/auth/csrf");
+    }
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -151,4 +165,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // 7. Continue the filter chain.
         filterChain.doFilter(request, response);
     }
+
+
 }

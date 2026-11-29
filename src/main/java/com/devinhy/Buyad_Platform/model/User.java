@@ -40,7 +40,7 @@ public class User {
     private String companyName;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 40, nullable = false)
+    @Column(length = 40, nullable = true)
     private Role role;
 
     @Enumerated(EnumType.STRING)

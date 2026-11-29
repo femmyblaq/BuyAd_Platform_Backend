@@ -6,16 +6,21 @@ import com.devinhy.Buyad_Platform.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -33,7 +38,28 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
-                .csrf(csrf -> csrf.disable())
+                // CSRF protection for endpoints that use refresh cookies.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(
+                                CookieCsrfTokenRepository.withHttpOnlyFalse()
+                        )
+                        .csrfTokenRequestHandler(
+                                new CsrfTokenRequestAttributeHandler()
+                        )
+                        .requireCsrfProtectionMatcher(request -> {
+
+                            if (!HttpMethod.POST.matches(request.getMethod())) {
+                                return false;
+                            }
+
+                            String path = request.getServletPath();
+
+                            return path.equals("/api/v1/auth/login")
+                                    || path.equals("/api/v1/auth/verify-email")
+                                    || path.equals("/api/v1/auth/refresh")
+                                    || path.equals("/api/v1/auth/logout");
+                        })
+                )
 
                 .cors(cors -> cors.configurationSource(
                         corsConfigurationSource()
@@ -49,7 +75,7 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Allow CORS preflight requests.
+                        // CORS preflight requests.
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public authentication endpoints.
@@ -58,10 +84,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/verify-email",
-                                "/api/v1/auth/logout"
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/csrf"
                         ).permitAll()
 
-                        // Onboarding endpoints require an ONBOARDING token.
+                        // Onboarding endpoints.
                         .requestMatchers(
                                 "/api/v1/auth/select-role",
                                 "/api/v1/auth/complete-profile"
@@ -111,7 +138,8 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(
                 List.of(
                         "Authorization",
-                        "Content-Type"
+                        "Content-Type",
+                        "X-XSRF-TOKEN"
                 )
         );
 
