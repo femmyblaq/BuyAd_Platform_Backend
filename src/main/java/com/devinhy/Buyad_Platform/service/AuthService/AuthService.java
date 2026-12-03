@@ -29,6 +29,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -378,6 +379,16 @@ public class AuthService {
         return createAuthenticatedSession(user);
     }
 
+
+    @Transactional
+    public ApiResponse resendVerification(String email) {
+        userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .filter(u -> u.getAccountStatus() == AccountStatus.PENDING_VERIFICATION)
+                .ifPresent(this::sendVerificationEmail);
+
+        // Same response either way, so it doesn't reveal which emails exist.
+        return new ApiResponse(true, "If this account is awaiting verification, a new email has been sent.");
+    }
     // -----------------------------------------
     // 8. LOGOUT
     // -----------------------------------------

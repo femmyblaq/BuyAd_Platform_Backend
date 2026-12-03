@@ -80,6 +80,7 @@ public class SecurityConfig {
 
                         // Public authentication endpoints.
                         .requestMatchers(
+                                "/error",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
@@ -100,6 +101,7 @@ public class SecurityConfig {
 
                         // All other endpoints require authentication.
                         .anyRequest().authenticated()
+//                        .requestMatchers("/error").permitAll()
                 )
 
                 .addFilterBefore(
