@@ -151,46 +151,98 @@ public class AuthService {
     // 3. COMPLETE PROFILE
     // -----------------------------------------
 
-    @Transactional
-    public ApiResponse completeProfile(
-            String email,
-            CompleteProfileRequest request
-    ) {
+//    @Transactional
+//    public ApiResponse completeProfile(
+//            String email,
+//            CompleteProfileRequest request
+//    ) {
+//
+//        User user = getUser(email);
+//
+//        if (user.getAccountStatus() != AccountStatus.PENDING_PROFILE) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.BAD_REQUEST,
+//                    "Profile completion is not available"
+//            );
+//        }
+//
+//        user.setCountry(request.getCountry().trim());
+//        user.setOrganisationType(
+//                request.getOrganisationType().trim()
+//        );
+//
+//        user.setWebsite(
+//                request.getWebsite() == null
+//                        ? null
+//                        : request.getWebsite().trim()
+//        );
+//
+//        user.setOnboardingCompleted(true);
+//        user.setAccountStatus(
+//                AccountStatus.PENDING_VERIFICATION
+//        );
+//
+//        userRepository.save(user);
+//
+//        sendVerificationEmail(user);
+//
+//        return new ApiResponse(
+//                true,
+//                "Profile completed. Please verify your email."
+//        );
+//    }
+@Transactional
+public ApiResponse completeProfile(
+        String email,
+        CompleteProfileRequest request
+) {
 
-        User user = getUser(email);
+    System.out.println("[PROFILE] Starting profile completion");
 
-        if (user.getAccountStatus() != AccountStatus.PENDING_PROFILE) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Profile completion is not available"
-            );
-        }
+    User user = getUser(email);
 
-        user.setCountry(request.getCountry().trim());
-        user.setOrganisationType(
-                request.getOrganisationType().trim()
-        );
+    System.out.println("[PROFILE] User found: " + user.getEmail());
 
-        user.setWebsite(
-                request.getWebsite() == null
-                        ? null
-                        : request.getWebsite().trim()
-        );
-
-        user.setOnboardingCompleted(true);
-        user.setAccountStatus(
-                AccountStatus.PENDING_VERIFICATION
-        );
-
-        userRepository.save(user);
-
-        sendVerificationEmail(user);
-
-        return new ApiResponse(
-                true,
-                "Profile completed. Please verify your email."
+    if (user.getAccountStatus() != AccountStatus.PENDING_PROFILE) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Profile completion is not available"
         );
     }
+
+    user.setCountry(request.getCountry().trim());
+
+    user.setOrganisationType(
+            request.getOrganisationType().trim()
+    );
+
+    user.setWebsite(
+            request.getWebsite() == null
+                    ? null
+                    : request.getWebsite().trim()
+    );
+
+    user.setOnboardingCompleted(true);
+
+    user.setAccountStatus(
+            AccountStatus.PENDING_VERIFICATION
+    );
+
+    System.out.println("[PROFILE] Saving user");
+
+    userRepository.save(user);
+
+    System.out.println("[PROFILE] User saved. Generating verification email");
+
+    sendVerificationEmail(user);
+
+    System.out.println("[PROFILE] Verification email sent successfully");
+
+    return new ApiResponse(
+            true,
+            "Profile completed. Please verify your email."
+    );
+}
 
     // -----------------------------------------
     // 4. EMAIL VERIFICATION
