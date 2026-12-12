@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: Buyad_Platform
+  datasource:
+    url: "jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslMode=REQUIRED"
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+app:
+  jwt:
+    secret: ${JWT_KEY}
+    access-expiration: ${JWT_ACCESS_EXPIRATION:900000}
+    onboarding-expiration: ${JWT_ONBOARDING_EXPIRATION:1800000}
+    refresh-expiration: 604800000
+  auth:
+    refresh-cookie-name: buyad_refresh
+    refresh-cookie-secure: ${COOKIE_SECURE:false}
+    refresh-cookie-same-site: ${COOKIE_SAME_SITE:Lax}
+    refresh-cookie-path: /api/v1/auth
+  frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  upload:
+    screen-directory: uploads/screens
+server:
+  port: ${PORT:8000}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+logging:
+  level:
+    org:
+      springframework:
+        security=DEBUG:
