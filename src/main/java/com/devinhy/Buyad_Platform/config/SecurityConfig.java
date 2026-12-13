@@ -46,19 +46,32 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(
                                 new CsrfTokenRequestAttributeHandler()
                         )
-                        .requireCsrfProtectionMatcher(request -> {
+                                .requireCsrfProtectionMatcher(request -> {
+                                    if (!HttpMethod.POST.matches(request.getMethod())) {
+                                        return false;
+                                    }
 
-                            if (!HttpMethod.POST.matches(request.getMethod())) {
-                                return false;
-                            }
+                                    String path = request.getServletPath();
 
-                            String path = request.getServletPath();
+                                    // Keep CSRF on cookie-backed endpoints only if same-site/same-origin applies;
+                                    // avoid blocking cross-origin verify-email / login if no readable XSRF cookie exists.
+                                    return path.equals("/api/v1/auth/refresh")
+                                            || path.equals("/api/v1/auth/logout");
+                                })
+//                        .requireCsrfProtectionMatcher(request -> {
+//
+//                            if (!HttpMethod.POST.matches(request.getMethod())) {
+//                                return false;
+//                            }
+//
+//                            String path = request.getServletPath();
+//
+//                            return path.equals("/api/v1/auth/login")
+//                                    || path.equals("/api/v1/auth/verify-email")
+//                                    || path.equals("/api/v1/auth/refresh")
+//                                    || path.equals("/api/v1/auth/logout");
+//                        })
 
-                            return path.equals("/api/v1/auth/login")
-                                    || path.equals("/api/v1/auth/verify-email")
-                                    || path.equals("/api/v1/auth/refresh")
-                                    || path.equals("/api/v1/auth/logout");
-                        })
                 )
 
                 .cors(cors -> cors.configurationSource(
