@@ -30,6 +30,10 @@ app:
     access-expiration: ${JWT_ACCESS_EXPIRATION:900000}
     onboarding-expiration: ${JWT_ONBOARDING_EXPIRATION:1800000}
     refresh-expiration: 604800000
+  brevo:
+    api-key: ${BREVO_API_KEY}
+    sender-email: ${MAIL_FROM_EMAIL}
+    sender-name: ${MAIL_FROM_NAME:BuyAd}
   auth:
     refresh-cookie-name: buyad_refresh
     refresh-cookie-secure: ${COOKIE_SECURE:false}
