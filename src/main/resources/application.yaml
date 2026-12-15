@@ -36,8 +36,8 @@ app:
     sender-name: ${MAIL_FROM_NAME:BuyAd}
   auth:
     refresh-cookie-name: buyad_refresh
-    refresh-cookie-secure: ${COOKIE_SECURE:false}
-    refresh-cookie-same-site: ${COOKIE_SAME_SITE:Lax}
+    refresh-cookie-secure: ${COOKIE_SECURE:true}
+    refresh-cookie-same-site: ${COOKIE_SAME_SITE:None}
     refresh-cookie-path: /api/v1/auth
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
   upload:

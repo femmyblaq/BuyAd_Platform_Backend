@@ -36,44 +36,36 @@ public class SecurityConfig {
             DaoAuthenticationProvider authenticationProvider,
             JwtAuthenticationFilter jwtAuthenticationFilter
     ) throws Exception {
+        CookieCsrfTokenRepository csrfTokenRepository =
+                new CookieCsrfTokenRepository();
+
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .secure(true)
+                .sameSite("None")
+                .path("/")
+        );
 
         http
                 // CSRF protection for endpoints that use refresh cookies.
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(
-                                CookieCsrfTokenRepository.withHttpOnlyFalse()
-                        )
+                        .csrfTokenRepository(csrfTokenRepository)
+
                         .csrfTokenRequestHandler(
                                 new CsrfTokenRequestAttributeHandler()
                         )
-                                .requireCsrfProtectionMatcher(request -> {
-                                    if (!HttpMethod.POST.matches(request.getMethod())) {
-                                        return false;
-                                    }
 
-                                    String path = request.getServletPath();
+                        .requireCsrfProtectionMatcher(request -> {
 
-                                    // Keep CSRF on cookie-backed endpoints only if same-site/same-origin applies;
-                                    // avoid blocking cross-origin verify-email / login if no readable XSRF cookie exists.
-                                    return path.equals("/api/v1/auth/refresh")
-                                            || path.equals("/api/v1/auth/logout");
-                                })
-//                        .requireCsrfProtectionMatcher(request -> {
-//
-//                            if (!HttpMethod.POST.matches(request.getMethod())) {
-//                                return false;
-//                            }
-//
-//                            String path = request.getServletPath();
-//
-//                            return path.equals("/api/v1/auth/login")
-//                                    || path.equals("/api/v1/auth/verify-email")
-//                                    || path.equals("/api/v1/auth/refresh")
-//                                    || path.equals("/api/v1/auth/logout");
-//                        })
+                            if (!HttpMethod.POST.matches(request.getMethod())) {
+                                return false;
+                            }
 
+                            String path = request.getServletPath();
+
+                            return path.equals("/api/v1/auth/refresh")
+                                    || path.equals("/api/v1/auth/logout");
+                        })
                 )
-
                 .cors(cors -> cors.configurationSource(
                         corsConfigurationSource()
                 ))
@@ -136,7 +128,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:3000")
+                List.of("http://localhost:3000", "https://www.buyadexchange.com", "https://buyadexchange.com")
         );
 
         configuration.setAllowedMethods(

@@ -13,10 +13,10 @@ public class AuthCookieConfig {
     @Value("${app.auth.refresh-cookie-name:buyad_refresh}")
     private String cookieName;
 
-    @Value("${app.auth.refresh-cookie-secure:false}")
+    @Value("${app.auth.refresh-cookie-secure:true}")
     private boolean secure;
 
-    @Value("${app.auth.refresh-cookie-same-site:Lax}")
+    @Value("${app.auth.refresh-cookie-same-site:None}")
     private String sameSite;
 
     @Value("${app.auth.refresh-cookie-path:/api/v1/auth}")
